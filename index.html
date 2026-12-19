@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Автобус Ігровиця</title>
+<meta name="claude:search" content="Розклад приміських автобусів між Тернополем і селом Ігровиця, зроблений під телефон. Угорі велика жовта плашка з найближчим рейсом і відліком хвилин, перемикач напрямку, нижче список рейсів на вибраний день з ціною й надійністю, улюблені рейси, нотатки та нагадування в календар. Схоже на табло автовокзалу чи застосунок громадського транспорту.">
+<meta name="theme-color" content="#ffc93c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Автобус">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e8,#0e1114);--card:light-dark(#fff,#181c21);--ink:light-dark(#14171b,#f1efe9);
+  --mute:light-dark(#6b6e72,#9aa0a6);--line:light-dark(#e4dfd3,#262b31);--y:#ffc93c;--yink:#1a1406;--ok:#1f9d55;--mid:#d98a00;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 12px}
+.top h1{font-size:15px;font-weight:700;color:var(--mute)}
+.net{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.net i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.net.off i{background:var(--bad)}
+.dir{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
+.dir button{border:0;background:none;border-radius:12px;min-height:48px;font-weight:700;font-size:15px;padding:6px 8px;line-height:1.15}
+.dir button.on{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top"><h1>Автобус · Тернопіль ↔ Ігровиця</h1><span class="net" id="net"><i></i><span id="netTxt">онлайн</span></span></header>
+<div class="dir" role="tablist" aria-label="Напрямок">
+  <button id="dTo" role="tab">Тернопіль → Ігровиця</button>
+  <button id="dFrom" role="tab">Ігровиця → Тернопіль</button>
+</div>
+
+<style>
+.hero{margin-top:12px;background:var(--y);color:var(--yink);border-radius:26px;padding:20px 20px 18px;position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column}
+.hero::after{content:"";position:absolute;right:-40px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:rgba(0,0,0,.06)}
+.hero .lbl{font-size:14px;font-weight:700;opacity:.7}
+.hero .in{font-size:clamp(46px,14vw,72px);font-weight:800;line-height:1;letter-spacing:-.02em;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.hero .in small{font-size:.42em;font-weight:700;letter-spacing:0}
+.hero .times{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.hero .times b{font-size:30px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;border-radius:999px;padding:5px 10px;background:rgba(0,0,0,.09)}
+.hero .acts{display:flex;gap:8px;margin-top:auto;padding-top:14px;position:relative;z-index:1}
+.hero .acts button{border:0;border-radius:14px;min-height:44px;padding:8px 14px;font-weight:700;background:var(--yink);color:var(--y)}
+.hero .acts button.ghost{background:rgba(0,0,0,.1);color:var(--yink)}
+.hero.none{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.hero.none::after{display:none}
+.hero.none .pill{background:var(--line)}
+.next{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 2px;scroll-snap-type:x mandatory}
+.next button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;text-align:left;min-height:56px}
+.next b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.next span{font-size:12px;color:var(--mute)}
+</style>
+<section class="hero" id="hero" aria-live="polite"></section>
+<div class="next" id="next" aria-label="Наступні рейси"></div>
+
+<style>
+h2{font-size:20px;font-weight:800;margin:26px 2px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h2 small{font-size:13px;font-weight:500;color:var(--mute)}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.days button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:6px 12px;font-weight:700;font-size:14px}
+.days button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filt{display:flex;gap:6px;margin-top:8px}
+.filt button{border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;padding:4px 12px;font-size:13px;font-weight:700}
+.filt button.on{background:var(--y);color:var(--yink);border-color:var(--y)}
+.note-top{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.list{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.row{border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.rh{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:12px 14px;min-height:60px}
+.rh .t{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.rh .t span{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:3px}
+.rh .w{font-size:14px;line-height:1.3}
+.rh .w b{display:block;font-size:15px}
+.rh .w span{color:var(--mute);font-size:13px}
+.rh .r{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.rel{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;border-radius:999px;padding:1px 7px;color:#fff}
+.past .rh{opacity:.42}
+.row.nx .rh{background:color-mix(in srgb,var(--y) 22%,transparent)}
+.fav-on .rh .w b::after{content:" ★";color:var(--mid)}
+.det{display:none;padding:0 14px 14px}
+.row.open .det{display:block}
+.det dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.det dt{color:var(--mute)}
+.det textarea{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-size:16px;min-height:64px;resize:vertical}
+.det .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.det .acts button{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:44px;padding:6px 12px;font-weight:700;font-size:14px}
+.empty{padding:22px 16px;color:var(--mute);text-align:center}
+</style>
+<h2>Розклад <small id="dayLbl"></small></h2>
+<div class="days" id="days"></div>
+<div class="filt"><button id="fAll" class="on">Усі рейси</button><button id="fFav">★ Улюблені</button><button id="fLeft">Ще сьогодні</button></div>
+<p class="note-top" id="dayNote" hidden></p>
+<div class="list" id="list"></div>
+
+<style>
+.add{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.add summary{font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.add form{display:grid;gap:10px;margin-top:10px}
+.add label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.add input{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-size:16px;min-height:44px}
+.wd{display:flex;flex-wrap:wrap;gap:6px}
+.wd label{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);font-weight:700}
+.add .go{border:0;background:var(--ink);color:var(--bg);border-radius:12px;min-height:48px;font-weight:800}
+.mine{margin-top:10px;display:grid;gap:6px;font-size:14px}
+.mine div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:6px}
+.mine button{border:0;background:none;color:var(--bad);font-weight:700;min-height:36px}
+footer{margin-top:26px;font-size:13px;color:var(--mute);display:grid;gap:4px;padding:0 2px}
+footer a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 60px));visibility:hidden;background:var(--ink);color:var(--bg);
+  border-radius:14px;padding:12px 16px;font-weight:700;font-size:14px;max-width:92vw;transition:transform .3s;z-index:9}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+</style>
+<details class="add" id="addBox">
+  <summary>+ Додати свій рейс</summary>
+  <form id="addForm">
+    <label>Напрямок
+      <select id="aDir" style="border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;min-height:44px">
+        <option value="from">Ігровиця → Тернопіль</option><option value="to">Тернопіль → Ігровиця</option></select></label>
+    <label>Відправлення<input type="time" id="aDep" required></label>
+    <label>Прибуття (необов'язково)<input type="time" id="aArr"></label>
+    <label>Що за рейс (необов'язково)<input id="aName" placeholder="напр. «бус з Мшанця»"></label>
+    <div class="wd" id="aDays"></div>
+    <button class="go" type="submit">Зберегти рейс</button>
+  </form>
+  <div class="mine" id="mine"></div>
+</details>
+
+<footer>
+  <span id="upd"></span>
+  <span>Дані: <a href="https://ticket.bus.com.ua" target="_blank" rel="noopener">ticket.bus.com.ua</a> (автовокзал Тернопіль, вул. Торговиця, 7). Час прибуття і надійність — з того ж сайту.</span>
+  <span id="sample" hidden>Зараз показано зразок розкладу на 19–20 грудня. Справжній підтягне робот після запуску.</span>
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+            set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseDay = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const at = (day, hm) => { const [h,m] = hm.split(':').map(Number); const d = parseDay(day); d.setHours(h, m, 0, 0); return d; };
+
+let data = S.get('bus_data', null), online = navigator.onLine;
+let dir = S.get('bus_dir', 'to'), day = iso(new Date()), filt = 'all', open = null;
+let fav = S.get('bus_fav', []), notes = S.get('bus_notes', {}), mine = S.get('bus_mine', []);
+const P = () => (data && data.places) || { city:'Тернопіль', village:'Ігровиця' };
+
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('on'), 2600); }
+
+async function load(){
+  try {
+    const r = await fetch('schedule.json?t=' + Date.now(), { cache:'no-store' });
+    if (!r.ok) throw 0;
+    data = await r.json(); S.set('bus_data', data); online = true;
+  } catch(e){ online = false; }
+  draw();
+}
+
+/* ---- trips for a direction and day (with weekday fallback and own trips) ---- */
+function tripsFor(d, dayStr){
+  const all = (data && data.dirs && data.dirs[d]) || [];
+  let list = all.filter(t => t.date === dayStr), guess = null;
+  if (!list.length && all.length){
+    const wd = parseDay(dayStr).getDay();
+    const same = [...new Set(all.map(t => t.date))].filter(x => parseDay(x).getDay() === wd).sort();
+    if (same.length){ guess = same[same.length - 1]; list = all.filter(t => t.date === guess); }
+  }
+  const wd = parseDay(dayStr).getDay();
+  const own = mine.filter(m => m.dir === d && m.days.includes(wd)).map(m => ({ ...m, date:dayStr, own:true, route:'мій', dest:m.name || 'мій рейс' }));
+  list = list.map(t => ({ ...t, date:dayStr })).concat(own).sort((a,b) => a.dep.localeCompare(b.dep));
+  return { list, guess };
+}
+
+function nextTrips(n){
+  const now = new Date(), out = [];
+  for (let k = 0; k < 8 && out.length < n; k++){
+    const d = new Date(); d.setDate(d.getDate() + k);
+    for (const t of tripsFor(dir, iso(d)).list){
+      if (at(t.date, t.dep) >= new Date(now - 60000)) out.push(t);
+      if (out.length >= n) break;
+    }
+  }
+  return out;
+}
+
+const relColor = r => r == null ? 'var(--mute)' : r >= 95 ? 'var(--ok)' : r >= 85 ? 'var(--mid)' : 'var(--bad)';
+function until(t){
+  const ms = at(t.date, t.dep) - new Date(), m = Math.max(0, Math.round(ms / 60000));
+  if (ms < 60000) return 'вже зараз';
+  if (m < 60) return m + ' <small>хв</small>';
+  const h = Math.floor(m / 60), mm = m % 60;
+  if (h >= 24){ const dd = Math.round(h / 24); return dd + ' <small>' + (dd === 1 ? 'день' : 'дні') + '</small>'; }
+  return h + ' <small>год</small>' + (mm ? ' ' + mm + ' <small>хв</small>' : '');
+}
+const GEN = { 'Ігровиця':'Ігровиці', 'Тернопіль':'Тернополя' };
+const whenTxt = t => { const td = iso(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1);
+  return t.date === td ? 'сьогодні' : t.date === iso(tm) ? 'завтра' : WD[parseDay(t.date).getDay()] + ' ' + parseDay(t.date).getDate(); };
+const fromTo = () => dir === 'to' ? [P().city, P().village] : [P().village, P().city];
+
+function drawHero(){
+  const h = $('hero'), [a, b] = fromTo(), nx = nextTrips(6);
+  if (!nx.length){
+    h.className = 'hero none';
+    h.innerHTML = dir === 'from' && !((data && data.dirs && data.dirs.from) || []).length && !mine.some(m => m.dir === 'from')
+      ? `<div class="lbl">${esc(a)} → ${esc(b)}</div><div class="in" style="font-size:28px;margin-top:14px">Рейсів звідси ще немає</div>
+         <p style="margin-top:6px;color:var(--mute)">Сайт автовокзалу продає квитки з Тернополя, а з села рейси може не показувати. Робот спробує їх знайти, а поки додай свої рейси внизу сторінки.</p>
+         <div class="acts"><button id="hAdd">+ Додати свій рейс</button></div>`
+      : `<div class="lbl">${esc(a)} → ${esc(b)}</div><div class="in" style="font-size:30px;margin-top:14px">Найближчими днями рейсів немає</div>`;
+    const ha = $('hAdd'); if (ha) ha.onclick = () => { $('addBox').open = true; $('aDir').value = 'from'; $('addBox').scrollIntoView({ behavior:'smooth' }); };
+    $('next').innerHTML = ''; return;
+  }
+  const t = nx[0], left = until(t), isFav = fav.includes(t.route);
+  h.className = 'hero';
+  h.innerHTML = `<div class="lbl">Найближчий ${esc(whenTxt(t))} · ${esc(a)} → ${esc(b)}</div>
+    <div class="in"><span style="display:block;font-size:.3em;font-weight:700;letter-spacing:0;margin-bottom:.2em">${left === 'вже зараз' ? 'відправляється' : 'через'}</span>${left}</div>
+    <div class="times"><b>${esc(t.dep)}</b>${t.arr ? ' → ' + esc(t.arr) + ' в ' + esc(b === P().village ? 'Ігровиці' : 'Тернополі') : ''}</div>
+    <div class="meta">
+      <span class="pill">${t.own ? 'мій рейс' : 'рейс на ' + esc(t.dest || '—')}</span>
+      ${t.price ? `<span class="pill">${esc(Math.round(t.price))} грн</span>` : ''}
+      ${t.rel != null ? `<span class="pill">вчасно ${esc(t.rel)}%</span>` : ''}
+      ${t.bus ? `<span class="pill">${esc(t.bus)}</span>` : ''}
+    </div>
+    <div class="acts"><button id="hCal">Нагадати за 15 хв</button>${t.own ? '' : `<button class="ghost" id="hFav">${isFav ? '★ Улюблений' : '☆ В улюблені'}</button>`}</div>`;
+  $('hCal').onclick = () => calendar(t);
+  const hf = $('hFav'); if (hf) hf.onclick = () => toggleFav(t.route);
+  $('next').innerHTML = nx.slice(1, 6).map((x, i) => `<button data-i="${i + 1}"><b>${esc(x.dep)}</b><span>${esc(whenTxt(x))} · ${esc(x.own ? 'мій' : 'на ' + (x.dest || '—'))}</span></button>`).join('');
+  $('next').querySelectorAll('button').forEach(btn => btn.onclick = () => { const x = nx[+btn.dataset.i]; day = x.date; open = x.date + x.dep + x.route; draw(); setTimeout(()=>{ const r = document.querySelector('.row.open'); r && r.scrollIntoView({ behavior:'smooth', block:'center' }); }, 30); });
+}
+
+function drawDays(){
+  const out = [];
+  for (let k = 0; k < 7; k++){
+    const d = new Date(); d.setDate(d.getDate() + k); const s = iso(d);
+    out.push(`<button data-d="${s}" class="${s === day ? 'on' : ''}">${k === 0 ? 'Сьогодні' : k === 1 ? 'Завтра' : WD[d.getDay()] + ' ' + d.getDate()}</button>`);
+  }
+  $('days').innerHTML = out.join('');
+  $('days').querySelectorAll('button').forEach(b => b.onclick = () => { day = b.dataset.d; open = null; drawList(); drawDays(); });
+  const d = parseDay(day);
+  $('dayLbl').textContent = d.toLocaleDateString('uk-UA', { weekday:'long', day:'numeric', month:'long' });
+}
+
+function drawList(){
+  const { list, guess } = tripsFor(dir, day), now = new Date(), isToday = day === iso(now);
+  $('dayNote').hidden = !guess;
+  if (guess) $('dayNote').textContent = 'Розклад на цей день ще не опубліковано. Показано як було ' + parseDay(guess).toLocaleDateString('uk-UA', { weekday:'long', day:'numeric', month:'long' }) + '.';
+  let rows = list;
+  if (filt === 'fav') rows = rows.filter(t => fav.includes(t.route) || t.own);
+  if (filt === 'left') rows = rows.filter(t => !isToday || at(t.date, t.dep) >= now);
+  const nxt = nextTrips(1)[0], nk = nxt ? nxt.date + nxt.dep + nxt.route : '';
+  const [, b] = fromTo();
+  if (!rows.length){ $('list').innerHTML = `<div class="empty">${filt === 'fav' ? 'Улюблених рейсів на цей день немає. Натисни на рейс і додай його в улюблені.' : 'Рейсів немає.'}</div>`; return; }
+  $('list').innerHTML = rows.map(t => {
+    const key = t.date + t.dep + t.route, past = isToday && at(t.date, t.dep) < now;
+    return `<div class="row${past ? ' past' : ''}${key === nk ? ' nx' : ''}${fav.includes(t.route) ? ' fav-on' : ''}${open === key ? ' open' : ''}" data-k="${esc(key)}">
+      <button class="rh" aria-expanded="${open === key}"><span class="t">${esc(t.dep)}${t.arr ? `<span>→ ${esc(t.arr)}</span>` : ''}</span>
+        <span class="w"><b>${t.own ? esc(t.dest) : 'на ' + esc(t.dest || '—')}</b><span>${esc(t.own ? 'додано тобою' : (t.carrier || t.name || ''))}</span></span>
+        <span class="r">${t.price ? esc(Math.round(t.price)) + ' грн' : ''}${t.rel != null ? `<br><span class="rel" style="background:${relColor(t.rel)}">${esc(t.rel)}%</span>` : ''}</span></button>
+      <div class="det">
+        <dl>${t.name ? `<dt>Маршрут</dt><dd>${esc(t.route)} · ${esc(t.name)}</dd>` : ''}
+          ${t.carrier ? `<dt>Перевізник</dt><dd>${esc(t.carrier)}</dd>` : ''}
+          ${t.bus ? `<dt>Автобус</dt><dd>${esc(t.bus)}${t.seats ? ' · ' + esc(t.seats) + ' місць' : ''}</dd>` : ''}
+          ${t.arr ? `<dt>В дорозі</dt><dd>${Math.round((at(t.date, t.arr) - at(t.date, t.dep)) / 60000)} хв до ${esc(GEN[b] || b)}</dd>` : ''}
+          ${t.rel != null ? `<dt>Надійність</dt><dd>${esc(t.rel)}% рейсів за 30 днів поїхали вчасно (до 30 хв)</dd>` : ''}</dl>
+        ${t.own ? '' : `<textarea placeholder="Твоя нотатка до цього рейсу (напр. «завжди повний»)" data-n="${esc(t.route)}">${esc(notes[t.route] || '')}</textarea>`}
+        <div class="acts"><button data-a="cal">Нагадати за 15 хв</button>${t.own ? '' : `<button data-a="fav">${fav.includes(t.route) ? '★ Прибрати з улюблених' : '☆ В улюблені'}</button>`}</div>
+      </div></div>`;
+  }).join('');
+  $('list').querySelectorAll('.row').forEach(r => {
+    const t = rows.find(x => x.date + x.dep + x.route === r.dataset.k);
+    r.querySelector('.rh').onclick = () => { open = open === r.dataset.k ? null : r.dataset.k; drawList(); };
+    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => b.dataset.a === 'cal' ? calendar(t) : toggleFav(t.route));
+    const ta = r.querySelector('textarea');
+    if (ta) ta.oninput = () => { notes[ta.dataset.n] = ta.value; if (!ta.value) delete notes[ta.dataset.n]; S.set('bus_notes', notes); };
+  });
+}
+
+function toggleFav(route){
+  fav = fav.includes(route) ? fav.filter(x => x !== route) : fav.concat(route);
+  S.set('bus_fav', fav); toast(fav.includes(route) ? 'Рейс ' + route + ' в улюблених' : 'Прибрано з улюблених'); draw();
+}
+
+function calendar(t){
+  const [a, b] = fromTo(), d = t.date.replace(/-/g, ''), s = t.dep.replace(':', '') + '00';
+  const e = (t.arr || t.dep).replace(':', '') + '00', now = new Date();
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//bus-ihrovytsia//UA','BEGIN:VEVENT',
+    'UID:' + d + s + encodeURIComponent(t.route) + '@bus','DTSTAMP:' + stamp,'DTSTART:' + d + 'T' + s,'DTEND:' + d + 'T' + e,
+    'SUMMARY:Автобус ' + a + ' → ' + b + ' о ' + t.dep,
+    'DESCRIPTION:' + (t.own ? 'Мій рейс' : 'Рейс ' + t.route + ' на ' + (t.dest || '')) + (notes[t.route] ? ' — ' + notes[t.route] : ''),
+    'LOCATION:' + (dir === 'to' ? 'Автовокзал Тернопіль, вул. Торговиця, 7' : 'Ігровиця'),
+    'BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:Автобус через 15 хв','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type:'text/calendar' }));
+  const l = document.createElement('a'); l.href = url; l.download = 'avtobus-' + t.dep.replace(':', '') + '.ics';
+  document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  toast('Відкрий файл, і подія з нагадуванням додасться в календар');
+}
+
+function drawMine(){
+  $('aDays').innerHTML = [1,2,3,4,5,6,0].map(i => `<label><input type="checkbox" value="${i}" checked> ${WD[i]}</label>`).join('');
+  $('mine').innerHTML = mine.map((m, i) => `<div><span><b>${esc(m.dep)}</b> ${m.dir === 'to' ? 'Тернопіль → Ігровиця' : 'Ігровиця → Тернопіль'} · ${esc(m.days.length === 7 ? 'щодня' : m.days.map(x => WD[x]).join(', '))}${m.name ? ' · ' + esc(m.name) : ''}</span><button data-i="${i}">Видалити</button></div>`).join('');
+  $('mine').querySelectorAll('button').forEach(b => b.onclick = () => { mine.splice(+b.dataset.i, 1); S.set('bus_mine', mine); drawMine(); draw(); });
+}
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const days = [...$('aDays').querySelectorAll('input:checked')].map(x => +x.value);
+  if (!$('aDep').value || !days.length){ toast('Вкажи час і хоча б один день'); return; }
+  mine.push({ dir:$('aDir').value, dep:$('aDep').value, arr:$('aArr').value || '', name:$('aName').value.trim(), days });
+  S.set('bus_mine', mine); e.target.reset(); drawMine(); draw(); toast('Рейс збережено');
+});
+
+function setDir(d){ dir = d; S.set('bus_dir', d); open = null; draw(); }
+$('dTo').onclick = () => setDir('to'); $('dFrom').onclick = () => setDir('from');
+[['fAll','all'],['fFav','fav'],['fLeft','left']].forEach(([id, v]) => $(id).onclick = () => { filt = v; ['fAll','fFav','fLeft'].forEach(x => $(x).classList.toggle('on', x === id)); drawList(); });
+
+function draw(){
+  $('dTo').classList.toggle('on', dir === 'to'); $('dFrom').classList.toggle('on', dir === 'from');
+  $('dTo').setAttribute('aria-selected', dir === 'to'); $('dFrom').setAttribute('aria-selected', dir === 'from');
+  $('net').classList.toggle('off', !online); $('netTxt').textContent = online ? 'онлайн' : 'без інтернету';
+  drawHero(); drawDays(); drawList();
+  if (data && data.updated){
+    const u = new Date(data.updated);
+    $('upd').textContent = 'Розклад оновлено: ' + u.toLocaleString('uk-UA', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
+  } else $('upd').textContent = 'Розклад ще не завантажено';
+  $('sample').hidden = !(data && data.sample);
+}
+
+drawMine(); draw(); load();
+setInterval(() => { if (day < iso(new Date())) day = iso(new Date()); drawHero(); if (!document.querySelector('textarea:focus')) drawList(); }, 15000);
+addEventListener('online', load); addEventListener('offline', () => { online = false; draw(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.origin !== 'null'){
+  try { navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch(e){}
+}
+}
+</script>
+</body>
+</html>
