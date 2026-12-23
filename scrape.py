@@ -93,6 +93,7 @@ def parse(html, dest_word):
             bus = bus[: sm.start()].strip()
         name = nice(name) if name else ""
         dest = name.split("–")[-1].strip() if "–" in name else ""
+        dest = dest.split("/")[0].strip() or dest   # "Мшанець/Збор/" -> "Мшанець"
         trips.append({"date": d.isoformat(), "dep": dep, "arr": arr, "price": price, "route": route,
                       "dest": dest, "name": name, "carrier": nice(carrier) if carrier.isupper() else carrier,
                       "bus": nice(bus) if bus.isupper() else bus, "seats": seats, "rel": rel, "dist": dist})
