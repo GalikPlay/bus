@@ -1,0 +1,34 @@
+name: Оновити розклад
+
+on:
+  schedule:
+    - cron: "17 3,9,15,21 * * *"   # 4 рази на день (час UTC)
+  workflow_dispatch:                # кнопка «Run workflow» для ручного запуску
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4
+      - run: python scrape.py
+      - name: Зберегти сирі сторінки для перевірки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug
+          path: debug/
+          if-no-files-found: ignore
+      - name: Записати новий розклад
+        run: |
+          git config user.name "bus-bot"
+          git config user.email "bus-bot@users.noreply.github.com"
+          git add schedule.json
+          git diff --cached --quiet || git commit -m "Оновлено розклад"
+          git push
